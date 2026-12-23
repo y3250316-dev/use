@@ -5,7 +5,9 @@
         android:text="12月22日 星期二" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold"/>
     <TextView android:id="@+id/widget_lunar" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_marginTop="3dp" android:text="农历信息加载中" android:textColor="#DCEEFF" android:textSize="12sp"/>
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="10dp" android:layout_marginBottom="9dp" android:background="#66FFFFFF"/>
+    <TextView android:layout_width="match_parent" android:layout_height="1dp"
+        android:layout_marginTop="10dp" android:layout_marginBottom="9dp"
+        android:background="#66FFFFFF" android:text="" android:includeFontPadding="false"/>
     <TextView android:id="@+id/widget_festival" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="今天的节日" android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold"/>
     <TextView android:id="@+id/widget_hint" android:layout_width="match_parent" android:layout_height="wrap_content"
