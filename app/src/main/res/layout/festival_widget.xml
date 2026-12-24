@@ -1,8 +1,10 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="10dp"
+    android:gravity="center_vertical"
+    android:padding="11dp"
     android:background="@drawable/widget_background">
 
     <TextView
@@ -11,7 +13,7 @@
         android:layout_height="wrap_content"
         android:singleLine="true"
         android:ellipsize="end"
-        android:text="12月22日 星期二"
+        android:text="12月24日 星期四"
         android:textColor="#FFFFFF"
         android:textSize="16sp"
         android:textStyle="bold"/>
@@ -23,16 +25,16 @@
         android:layout_marginTop="2dp"
         android:singleLine="true"
         android:ellipsize="end"
-        android:text="农历信息加载中"
-        android:textColor="#DCEEFF"
-        android:textSize="10sp"/>
+        android:text="农历信息"
+        android:textColor="#E5F2FF"
+        android:textSize="11sp"/>
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginTop="6dp"
-        android:layout_marginBottom="6dp"
-        android:background="#66FFFFFF"
+        android:layout_marginTop="7dp"
+        android:layout_marginBottom="7dp"
+        android:background="#40FFFFFF"
         android:text=""
         android:includeFontPadding="false"/>
 
@@ -44,7 +46,7 @@
         android:ellipsize="end"
         android:text="今天的节日"
         android:textColor="#FFFFFF"
-        android:textSize="14sp"
+        android:textSize="15sp"
         android:textStyle="bold"/>
 
     <TextView
@@ -54,7 +56,7 @@
         android:layout_marginTop="2dp"
         android:singleLine="true"
         android:ellipsize="end"
-        android:text="愿今天也有好心情"
-        android:textColor="#EAF4FF"
+        android:text="点按卡片查看未来14天"
+        android:textColor="#E5F2FF"
         android:textSize="10sp"/>
 </LinearLayout>
