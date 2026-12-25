@@ -3,12 +3,11 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.y3250316.todayfestival'
     compileSdk 36
-
     defaultConfig {
         applicationId 'com.y3250316.todayfestival'
         minSdk 29
         targetSdk 36
-        versionCode 4
-        versionName '1.4.0'
+        versionCode 5
+        versionName '1.5.0'
     }
 }

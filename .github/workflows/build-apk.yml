@@ -20,16 +20,14 @@ jobs:
       - name: Install Android 16 SDK
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then
-            SDKMANAGER="$(command -v sdkmanager)"
-          fi
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platforms;android-36" "build-tools;36.0.0"
       - name: Build and lint
         run: gradle --no-daemon assembleDebug lintDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: TodayFestival-1.4.0-soft-rounded-android10plus
+          name: TodayFestival-1.5.0-android10plus
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -37,8 +35,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v1.4.0-soft-rounded app/build/outputs/apk/debug/app-debug.apk \
-            --repo "${GITHUB_REPOSITORY}" \
-            --target main \
-            --title "今日节日 1.4.0（柔和圆润版 · Android 10+）" \
-            --notes "最低支持 Android 10（API 29），目标 API 36。外观改为更圆润柔和的半透明蓝色；修正闰月农历显示、补充常见农历节日、增加小组件点击打开应用及日期/时区变化刷新。已通过 CI 构建与静态检查；尚未完成 OPPO R17 真机验证。Debug 测试签名。";
+          gh release create v1.5.0-weather app/build/outputs/apk/debug/app-debug.apk --repo "${GITHUB_REPOSITORY}" --target main --title "今日节日 1.5.0（天气日历版 · Android 10+）" --notes "加入天气实况、旧金山默认城市、自定义城市搜索与收藏；小组件分为 3×1 标准版和 3×2 扩展版，并按天气和昼夜切换渐变背景。无定位权限。真机联网效果仍需实际验证。Debug 测试签名。"
