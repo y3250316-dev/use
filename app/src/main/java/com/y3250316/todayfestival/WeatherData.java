@@ -21,7 +21,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class WeatherData {
     private static final String PREFS = "today_weather_settings";
@@ -32,7 +33,7 @@ public final class WeatherData {
     private static final double DEFAULT_LON = -122.4194;
     private static final long REFRESH_AFTER_MS = 30L * 60L * 1000L;
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
-    private static final AtomicBoolean FETCHING = new AtomicBoolean(false);
+    private static final Set<String> FETCHING_CITIES = ConcurrentHashMap.newKeySet();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private WeatherData() {}
@@ -208,15 +209,15 @@ public final class WeatherData {
 
     public static void fetchWeather(Context context, WeatherCallback callback) {
         final Context app = context.getApplicationContext();
-        if (!FETCHING.compareAndSet(false, true)) {
+        final City city = getCity(app);
+        final String cityKey = city.key();
+        if (!FETCHING_CITIES.add(cityKey)) {
             if (callback != null) MAIN.post(() -> callback.onComplete(getCachedWeather(app), null));
             return;
         }
-        final City city = getCity(app);
         EXECUTOR.execute(() -> {
             Weather result = null;
             Exception failure = null;
-            HttpURLConnection connection = null;
             try {
                 String url = "https://api.open-meteo.com/v1/forecast?latitude="
                         + city.latitude + "&longitude=" + city.longitude
@@ -226,27 +227,24 @@ public final class WeatherData {
                 JSONObject json = new JSONObject(readUrl(url));
                 JSONObject current = json.getJSONObject("current");
                 JSONObject daily = json.getJSONObject("daily");
-                result = new Weather(
-                        city,
-                        current.getDouble("temperature_2m"),
+                result = new Weather(city, current.getDouble("temperature_2m"),
                         daily.getJSONArray("temperature_2m_max").getDouble(0),
                         daily.getJSONArray("temperature_2m_min").getDouble(0),
                         current.optInt("weather_code", daily.getJSONArray("weather_code").optInt(0, 0)),
-                        current.optInt("is_day", 1) == 1,
-                        System.currentTimeMillis()
-                );
-                saveWeather(app, result);
-                FestivalWidgetProvider.updateAll(app);
+                        current.optInt("is_day", 1) == 1, System.currentTimeMillis());
+                if (cityKey.equals(getCity(app).key())) {
+                    saveWeather(app, result);
+                    FestivalWidgetProvider.updateAll(app);
+                }
             } catch (Exception e) {
                 failure = e;
             } finally {
-                FETCHING.set(false);
+                FETCHING_CITIES.remove(cityKey);
             }
-            final Weather delivered = result;
             final Exception error = failure;
-            if (callback != null) {
-                MAIN.post(() -> callback.onComplete(delivered != null ? delivered : getCachedWeather(app), error));
-            }
+            final Weather delivered = cityKey.equals(getCity(app).key()) && result != null
+                    ? result : getCachedWeather(app);
+            if (callback != null) MAIN.post(() -> callback.onComplete(delivered, error));
         });
     }
 
@@ -301,7 +299,7 @@ public final class WeatherData {
         connection.setConnectTimeout(12000);
         connection.setReadTimeout(15000);
         connection.setRequestProperty("Accept", "application/json");
-        connection.setRequestProperty("User-Agent", "TodayFestivalAndroid/1.5.0");
+        connection.setRequestProperty("User-Agent", "TodayFestivalAndroid/1.5.1");
         try (InputStream stream = connection.getInputStream();
              BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
             StringBuilder output = new StringBuilder();
@@ -398,12 +396,17 @@ public final class WeatherData {
     }
 
     public static int themeAlpha(Context context) {
-        return prefs(context).getInt("theme_alpha", 12);
+        return Math.max(0, Math.min(100, prefs(context).getInt("theme_alpha", 12)));
     }
 
-    public static void saveTheme(Context context, int color, int alpha) {
+    public static int backgroundMode(Context context) {
+        return prefs(context).getInt("background_mode", 0);
+    }
+
+    public static void saveTheme(Context context, int color, int alpha, int mode) {
         prefs(context).edit().putInt("theme_color", color)
-                .putInt("theme_alpha", Math.max(0, Math.min(60, alpha))).apply();
+                .putInt("theme_alpha", Math.max(0, Math.min(100, alpha)))
+                .putInt("background_mode", mode == 1 ? 1 : 0).apply();
         FestivalWidgetProvider.updateAll(context);
     }
 

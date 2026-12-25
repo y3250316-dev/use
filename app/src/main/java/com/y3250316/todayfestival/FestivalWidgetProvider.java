@@ -32,6 +32,12 @@ public class FestivalWidgetProvider extends AppWidgetProvider {
         for (int id : ids) updateWidget(app, manager, id);
     }
 
+    private static int contrastingText(int color) {
+        double luminance = (0.299 * Color.red(color) + 0.587 * Color.green(color)
+                + 0.114 * Color.blue(color)) / 255.0;
+        return luminance > 0.58 ? Color.rgb(24, 42, 58) : Color.WHITE;
+    }
+
     private static void updateWidget(Context context, AppWidgetManager manager, int id) {
         Bundle options = manager.getAppWidgetOptions(id);
         int minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 70);
@@ -52,14 +58,27 @@ public class FestivalWidgetProvider extends AppWidgetProvider {
         views.setTextViewText(R.id.widget_temperature,
                 weather == null ? "--°" : WeatherData.temperature(weather.temperature));
         views.setTextViewText(R.id.widget_high_low, WeatherData.highLow(weather));
-        views.setImageViewResource(R.id.widget_background, WeatherData.backgroundResource(weather));
-
         int theme = WeatherData.themeColor(context);
         int alpha = WeatherData.themeAlpha(context);
-        views.setInt(R.id.widget_tint, "setBackgroundColor",
-                Color.argb(alpha * 255 / 100, Color.red(theme), Color.green(theme), Color.blue(theme)));
+        boolean solid = WeatherData.backgroundMode(context) == 1;
+        views.setImageViewResource(R.id.widget_background, WeatherData.backgroundResource(weather));
+        views.setInt(R.id.widget_tint, "setBackgroundColor", solid ? theme
+                : Color.argb(alpha * 255 / 100, Color.red(theme), Color.green(theme), Color.blue(theme)));
+        int foreground = solid ? contrastingText(theme) : Color.WHITE;
+        int secondary = solid
+                ? (foreground == Color.WHITE ? Color.rgb(225, 235, 245) : Color.rgb(55, 70, 85))
+                : Color.rgb(234, 245, 255);
+        views.setTextColor(R.id.widget_date, foreground);
+        views.setTextColor(R.id.widget_city, secondary);
+        views.setTextColor(R.id.widget_temperature, foreground);
+        views.setTextColor(R.id.widget_weather_icon, foreground);
+        views.setTextColor(R.id.widget_weather_text, foreground);
+        views.setTextColor(R.id.widget_high_low, secondary);
 
         if (expanded) {
+            views.setTextColor(R.id.widget_lunar, secondary);
+            views.setTextColor(R.id.widget_festival, foreground);
+            views.setTextColor(R.id.widget_source, secondary);
             views.setTextViewText(R.id.widget_lunar, FestivalData.lunarLine(now));
             views.setTextViewText(R.id.widget_festival, FestivalData.festival(now));
             views.setTextViewText(R.id.widget_source, weather == null ? "天气数据待更新" : "天气来自 Open-Meteo");

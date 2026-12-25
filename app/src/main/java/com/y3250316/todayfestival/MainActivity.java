@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
     }
 
     private int blend(int from, int to, float amount) {
-        float a = Math.max(0f, Math.min(0.6f, amount));
+        float a = Math.max(0f, Math.min(1f, amount));
         return Color.rgb(
                 Math.round(Color.red(from) * (1 - a) + Color.red(to) * a),
                 Math.round(Color.green(from) * (1 - a) + Color.green(to) * a),
@@ -67,13 +67,17 @@ public class MainActivity extends Activity {
     }
 
     private GradientDrawable weatherBackground() {
-        int[] colors = WeatherData.backgroundColors(currentWeather);
         int theme = WeatherData.themeColor(this);
-        float tint = WeatherData.themeAlpha(this) / 100f;
-        GradientDrawable drawable = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[] { blend(colors[0], theme, tint), blend(colors[1], theme, tint) }
-        );
+        GradientDrawable drawable;
+        if (WeatherData.backgroundMode(this) == 1) {
+            drawable = new GradientDrawable();
+            drawable.setColor(theme);
+        } else {
+            int[] colors = WeatherData.backgroundColors(currentWeather);
+            float tint = WeatherData.themeAlpha(this) / 100f;
+            drawable = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[] { blend(colors[0], theme, tint), blend(colors[1], theme, tint) });
+        }
         drawable.setCornerRadius(dp(25));
         drawable.setStroke(dp(1), Color.argb(50, 255, 255, 255));
         return drawable;
@@ -209,6 +213,16 @@ public class MainActivity extends Activity {
         WeatherData.City city = WeatherData.getCity(this);
         cityName.setText(city.label());
         hero.setBackground(weatherBackground());
+        int foreground = WeatherData.backgroundMode(this) == 1
+                ? contrastingText(WeatherData.themeColor(this)) : Color.WHITE;
+        int secondary = WeatherData.backgroundMode(this) == 1
+                ? (foreground == Color.WHITE ? Color.rgb(225, 235, 245) : Color.rgb(55, 70, 85))
+                : Color.rgb(235, 246, 255);
+        cityName.setTextColor(foreground);
+        weatherIcon.setTextColor(foreground);
+        weatherCondition.setTextColor(foreground);
+        currentTemperature.setTextColor(foreground);
+        highLow.setTextColor(secondary);
         if (currentWeather == null) {
             weatherIcon.setText("☁");
             weatherCondition.setText("天气数据待获取");
@@ -345,29 +359,46 @@ public class MainActivity extends Activity {
         colorButton.setOnClickListener(v -> showThemeDialog());
     }
 
+    private int contrastingText(int color) {
+        double luminance = (0.299 * Color.red(color) + 0.587 * Color.green(color)
+                + 0.114 * Color.blue(color)) / 255.0;
+        return luminance > 0.58 ? Color.rgb(24, 42, 58) : Color.WHITE;
+    }
+
     private void showThemeDialog() {
         int initial = WeatherData.themeColor(this);
-        int initialAlpha = WeatherData.themeAlpha(this);
+        int[] mode = { WeatherData.backgroundMode(this) };
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(18), dp(8), dp(18), dp(4));
 
-        TextView preview = text("天气渐变预览", 15, Color.WHITE, true);
+        TextView preview = text("主题预览", 15, Color.WHITE, true);
         preview.setGravity(Gravity.CENTER);
         preview.setPadding(dp(12), dp(16), dp(12), dp(16));
         panel.addView(preview, new LinearLayout.LayoutParams(-1, -2));
 
-        int[] channels = { Color.red(initial), Color.green(initial), Color.blue(initial), initialAlpha };
-        String[] labels = { "红色", "绿色", "蓝色", "透明度" };
+        LinearLayout modes = new LinearLayout(this);
+        modes.setOrientation(LinearLayout.HORIZONTAL);
+        Button weatherMode = new Button(this);
+        weatherMode.setText("天气渐变");
+        Button solidMode = new Button(this);
+        solidMode.setText("纯色背景");
+        modes.addView(weatherMode, new LinearLayout.LayoutParams(0, -2, 1));
+        modes.addView(solidMode, new LinearLayout.LayoutParams(0, -2, 1));
+        panel.addView(modes, marginParams(8));
+
+        int[] channels = { Color.red(initial), Color.green(initial), Color.blue(initial),
+                WeatherData.themeAlpha(this) };
+        String[] labels = { "红色", "绿色", "蓝色", "渐变叠加强度（纯色模式不适用）" };
         SeekBar[] bars = new SeekBar[4];
         TextView[] values = new TextView[4];
         for (int i = 0; i < 4; i++) {
             TextView label = text(labels[i] + "：" + channels[i], 12,
                     Color.rgb(65, 92, 122), false);
-            panel.addView(label, marginParams(8));
+            panel.addView(label, marginParams(5));
             values[i] = label;
             SeekBar seek = new SeekBar(this);
-            seek.setMax( i == 3 ? 60 : 255 );
+            seek.setMax(i == 3 ? 100 : 255);
             seek.setProgress(channels[i]);
             panel.addView(seek, new LinearLayout.LayoutParams(-1, -2));
             bars[i] = seek;
@@ -376,10 +407,16 @@ public class MainActivity extends Activity {
         Runnable updatePreview = () -> {
             int color = Color.rgb(bars[0].getProgress(), bars[1].getProgress(), bars[2].getProgress());
             for (int i = 0; i < 4; i++) values[i].setText(labels[i] + "：" + bars[i].getProgress());
-            int[] colors = WeatherData.backgroundColors(currentWeather);
-            preview.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[] { blend(colors[0], color, bars[3].getProgress() / 100f),
-                            blend(colors[1], color, bars[3].getProgress() / 100f) }));
+            if (mode[0] == 1) {
+                preview.setBackground(rounded(color, 18, Color.rgb(220, 230, 240)));
+                preview.setTextColor(contrastingText(color));
+            } else {
+                int[] colors = WeatherData.backgroundColors(currentWeather);
+                float amount = bars[3].getProgress() / 100f;
+                preview.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                        new int[] { blend(colors[0], color, amount), blend(colors[1], color, amount) }));
+                preview.setTextColor(Color.WHITE);
+            }
         };
         for (SeekBar bar : bars) bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
@@ -388,15 +425,54 @@ public class MainActivity extends Activity {
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
         });
+
+        panel.addView(text("预设配色", 13, Color.rgb(65, 92, 122), true), marginParams(10));
+        int[] palette = {
+                Color.rgb(45, 126, 194), Color.rgb(91, 178, 235),
+                Color.rgb(83, 170, 151), Color.rgb(151, 139, 201),
+                Color.rgb(61, 82, 105), Color.rgb(205, 166, 125),
+                Color.rgb(190, 202, 214), Color.rgb(30, 43, 65)
+        };
+        String[] paletteNames = { "海洋蓝", "晴空蓝", "薄荷绿", "雾紫",
+                "深海灰", "暖沙色", "银灰", "夜幕黑" };
+        for (int rowIndex = 0; rowIndex < 2; rowIndex++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            panel.addView(row, marginParams(2));
+            for (int col = 0; col < 4; col++) {
+                final int index = rowIndex * 4 + col;
+                Button swatch = new Button(this);
+                swatch.setText(paletteNames[index]);
+                swatch.setTextSize(10);
+                swatch.setPadding(dp(2), 0, dp(2), 0);
+                swatch.setBackground(rounded(palette[index], 12, Color.rgb(220, 230, 240)));
+                swatch.setTextColor(contrastingText(palette[index]));
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(42), 1);
+                params.setMargins(dp(2), dp(2), dp(2), dp(2));
+                row.addView(swatch, params);
+                swatch.setOnClickListener(v -> {
+                    bars[0].setProgress(Color.red(palette[index]));
+                    bars[1].setProgress(Color.green(palette[index]));
+                    bars[2].setProgress(Color.blue(palette[index]));
+                    updatePreview.run();
+                });
+            }
+        }
+        weatherMode.setOnClickListener(v -> { mode[0] = 0; updatePreview.run(); });
+        solidMode.setOnClickListener(v -> { mode[0] = 1; updatePreview.run(); });
         updatePreview.run();
 
         new AlertDialog.Builder(this)
-                .setTitle("自定义主题")
+                .setTitle("自定义外观")
                 .setView(panel)
+                .setNeutralButton("恢复默认", (dialog, which) -> {
+                    WeatherData.saveTheme(this, Color.rgb(45, 126, 194), 12, 0);
+                    updateWeatherUi();
+                })
                 .setNegativeButton("取消", null)
                 .setPositiveButton("应用", (dialog, which) -> {
                     int color = Color.rgb(bars[0].getProgress(), bars[1].getProgress(), bars[2].getProgress());
-                    WeatherData.saveTheme(this, color, bars[3].getProgress());
+                    WeatherData.saveTheme(this, color, bars[3].getProgress(), mode[0]);
                     updateWeatherUi();
                 })
                 .show();
