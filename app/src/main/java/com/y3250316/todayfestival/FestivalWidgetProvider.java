@@ -7,6 +7,11 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
 import android.os.Bundle;
 import android.widget.RemoteViews;
 
@@ -38,6 +43,37 @@ public class FestivalWidgetProvider extends AppWidgetProvider {
         return luminance > 0.58 ? Color.rgb(24, 42, 58) : Color.WHITE;
     }
 
+    private static int blend(int from, int to, float amount) {
+        float a = Math.max(0f, Math.min(1f, amount));
+        return Color.rgb(
+                Math.round(Color.red(from) * (1f - a) + Color.red(to) * a),
+                Math.round(Color.green(from) * (1f - a) + Color.green(to) * a),
+                Math.round(Color.blue(from) * (1f - a) + Color.blue(to) * a)
+        );
+    }
+
+    private static Bitmap createBackgroundBitmap(WeatherData.Weather weather,
+                                                  int theme, int alpha, boolean solid) {
+        final int width = 480;
+        final int height = 240;
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        if (solid) {
+            canvas.drawColor(theme);
+        } else {
+            int[] colors = WeatherData.backgroundColors(weather);
+            float amount = Math.max(0, Math.min(100, alpha)) / 100f;
+            int start = blend(colors[0], theme, amount);
+            int end = blend(colors[1], theme, amount);
+            paint.setShader(new LinearGradient(0, 0, width, height, start, end,
+                    Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, width, height, paint);
+            paint.setShader(null);
+        }
+        return bitmap;
+    }
+
     private static void updateWidget(Context context, AppWidgetManager manager, int id) {
         Bundle options = manager.getAppWidgetOptions(id);
         int minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 70);
@@ -61,9 +97,9 @@ public class FestivalWidgetProvider extends AppWidgetProvider {
         int theme = WeatherData.themeColor(context);
         int alpha = WeatherData.themeAlpha(context);
         boolean solid = WeatherData.backgroundMode(context) == 1;
-        views.setImageViewResource(R.id.widget_background, WeatherData.backgroundResource(weather));
-        views.setInt(R.id.widget_tint, "setBackgroundColor", solid ? theme
-                : Color.argb(alpha * 255 / 100, Color.red(theme), Color.green(theme), Color.blue(theme)));
+        views.setImageViewBitmap(R.id.widget_background,
+                createBackgroundBitmap(weather, theme, alpha, solid));
+        views.setInt(R.id.widget_tint, "setBackgroundColor", Color.TRANSPARENT);
         int foreground = solid ? contrastingText(theme) : Color.WHITE;
         int secondary = solid
                 ? (foreground == Color.WHITE ? Color.rgb(225, 235, 245) : Color.rgb(55, 70, 85))
