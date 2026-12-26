@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class WeatherData {
@@ -33,7 +32,7 @@ public final class WeatherData {
     private static final double DEFAULT_LON = -122.4194;
     private static final long REFRESH_AFTER_MS = 30L * 60L * 1000L;
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
-    private static final Set<String> FETCHING_CITIES = ConcurrentHashMap.newKeySet();
+    private static final ConcurrentHashMap<String, List<WeatherCallback>> PENDING_CALLBACKS = new ConcurrentHashMap<>();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private WeatherData() {}
@@ -211,13 +210,29 @@ public final class WeatherData {
         final Context app = context.getApplicationContext();
         final City city = getCity(app);
         final String cityKey = city.key();
-        if (!FETCHING_CITIES.add(cityKey)) {
-            if (callback != null) MAIN.post(() -> callback.onComplete(getCachedWeather(app), null));
-            return;
+        final List<WeatherCallback> callbacks;
+        while (true) {
+            List<WeatherCallback> pending = PENDING_CALLBACKS.get(cityKey);
+            if (pending != null) {
+                synchronized (pending) {
+                    if (PENDING_CALLBACKS.get(cityKey) == pending) {
+                        if (callback != null) pending.add(callback);
+                        return;
+                    }
+                }
+                continue;
+            }
+            List<WeatherCallback> created = new ArrayList<>();
+            if (callback != null) created.add(callback);
+            if (PENDING_CALLBACKS.putIfAbsent(cityKey, created) == null) {
+                callbacks = created;
+                break;
+            }
         }
         EXECUTOR.execute(() -> {
             Weather result = null;
             Exception failure = null;
+            List<WeatherCallback> completedCallbacks;
             try {
                 String url = "https://api.open-meteo.com/v1/forecast?latitude="
                         + city.latitude + "&longitude=" + city.longitude
@@ -239,12 +254,18 @@ public final class WeatherData {
             } catch (Exception e) {
                 failure = e;
             } finally {
-                FETCHING_CITIES.remove(cityKey);
+                synchronized (callbacks) {
+                    PENDING_CALLBACKS.remove(cityKey, callbacks);
+                    completedCallbacks = new ArrayList<>(callbacks);
+                    callbacks.clear();
+                }
             }
             final Exception error = failure;
             final Weather delivered = cityKey.equals(getCity(app).key()) && result != null
                     ? result : getCachedWeather(app);
-            if (callback != null) MAIN.post(() -> callback.onComplete(delivered, error));
+            for (WeatherCallback waiting : completedCallbacks) {
+                MAIN.post(() -> waiting.onComplete(delivered, error));
+            }
         });
     }
 

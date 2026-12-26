@@ -27,7 +27,7 @@ jobs:
         run: gradle --no-daemon assembleDebug lintDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: TodayFestival-1.5.1-android10plus
+          name: TodayFestival-1.5.2-android10plus
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -35,4 +35,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v1.5.1-theme app/build/outputs/apk/debug/app-debug.apk --repo "${GITHUB_REPOSITORY}" --target main --title "今日节日 1.5.1（自定义主题版 · Android 10+）" --notes "新增天气渐变/纯色背景切换、8 组预设主题、RGB 调色、0–100% 透明度与预览；修复快速切换城市时天气请求丢失和旧请求覆盖新城市的问题。保留天气实况、城市搜索收藏、3×1/3×2 小组件。无定位权限。真机联网效果仍需实际验证。Debug 测试签名。"
+          gh release create v1.5.2-polish app/build/outputs/apk/debug/app-debug.apk --repo "${GITHUB_REPOSITORY}" --target main --title "今日节日 1.5.2（体验修订版 · Android 10+）" --notes "优化重复天气请求：同一城市的并发调用共享一次网络请求，并将结果回调给所有等待界面；主题设置弹窗改为可滚动，适配较小屏幕。保留 1.5.1 的自定义背景、预设配色、RGB 与天气切换修复。无定位权限。真机联网效果仍需实际验证。Debug 测试签名。"

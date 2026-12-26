@@ -462,9 +462,14 @@ public class MainActivity extends Activity {
         solidMode.setOnClickListener(v -> { mode[0] = 1; updatePreview.run(); });
         updatePreview.run();
 
+        ScrollView dialogScroll = new ScrollView(this);
+        dialogScroll.setFillViewport(false);
+        dialogScroll.setClipToPadding(false);
+        dialogScroll.addView(panel, new ScrollView.LayoutParams(-1, -2));
+
         new AlertDialog.Builder(this)
                 .setTitle("自定义外观")
-                .setView(panel)
+                .setView(dialogScroll)
                 .setNeutralButton("恢复默认", (dialog, which) -> {
                     WeatherData.saveTheme(this, Color.rgb(45, 126, 194), 12, 0);
                     updateWeatherUi();
