@@ -23,11 +23,17 @@ jobs:
           if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platforms;android-36" "build-tools;36.0.0"
+      - name: Check RemoteViews layouts
+        run: |
+          if grep -R -nE '<View([[:space:]>])' app/src/main/res/layout; then
+            echo 'Unsupported plain View found in a RemoteViews layout.'
+            exit 1
+          fi
       - name: Build and lint
         run: gradle --no-daemon assembleDebug lintDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: TodayFestival-1.5.2-android10plus
+          name: TodayFestival-1.5.3-widgetfix
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -35,4 +41,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v1.5.2-polish app/build/outputs/apk/debug/app-debug.apk --repo "${GITHUB_REPOSITORY}" --target main --title "今日节日 1.5.2（体验修订版 · Android 10+）" --notes "优化重复天气请求：同一城市的并发调用共享一次网络请求，并将结果回调给所有等待界面；主题设置弹窗改为可滚动，适配较小屏幕。保留 1.5.1 的自定义背景、预设配色、RGB 与天气切换修复。无定位权限。真机联网效果仍需实际验证。Debug 测试签名。"
+          gh release create v1.5.3-widgetfix app/build/outputs/apk/debug/app-debug.apk --repo "${GITHUB_REPOSITORY}" --target main --title "今日节日 1.5.3（小组件修复版 · Android 10+）" --notes "修复天气小组件布局中的 RemoteViews 不兼容控件，避免桌面小组件空白；统一天气渐变与纯色主题的圆角裁切，并增加布局检查防止普通 View 再次进入小组件布局。保留天气、城市和主题功能。无定位权限。Debug 测试签名。"
