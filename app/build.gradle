@@ -7,7 +7,7 @@ android {
         applicationId 'com.y3250316.todayfestival'
         minSdk 29
         targetSdk 36
-        versionCode 8
-        versionName '1.5.3'
+        versionCode 9
+        versionName '1.5.4'
     }
 }
